@@ -5,8 +5,7 @@ import SlidingLeaderboard, {
   SLIDE_INTERVAL_MS,
 } from "./SlidingLeaderboard";
 import useLeaderboard from "../hooks/useLeaderboard";
-import useQuotes from "../hooks/useQuotes";
-import QuotesSection from "./QuotesSection";
+import MessageStrip from "./MessageStrip";
 import ScorePollWidget from "./ScorePollWidget";
 import ReviewsCarousel from "./ReviewsCarousel";
 import useReviews from "../hooks/useReviews";
@@ -62,7 +61,6 @@ export default function ScheduleBoard() {
     loading: leaderLoading,
     error: leaderError,
   } = useLeaderboard();
-  const { quotes } = useQuotes();
   const { reviews } = useReviews();
   const { reviews: googleReviews } = useGoogleReviews();
 
@@ -347,15 +345,10 @@ export default function ScheduleBoard() {
 
           <div className="flex-1" />
 
-          {/* Quote section — temporarily replaced by the Score Poll widget.
-              To bring it back: delete the Score Poll block below and
-              uncomment this one. */}
-          <div className="h-35 max-[1750px]:h-15">
-            <QuotesSection quotes={quotes} />
-          </div>
-         
+          {/* Messages written in the admin panel. Empty when none is on. */}
+          <MessageStrip />
 
-          {/* Score Poll widget — fills the same strip the quote section used. */}
+          {/* Score Poll widget — fills the same strip as the messages. */}
           {/* <div className="h-35 max-[1750px]:h-15">
             <ScorePollWidget />
           </div> */}

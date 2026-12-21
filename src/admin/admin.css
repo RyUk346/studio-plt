@@ -1,0 +1,68 @@
+/* Admin panel theme, scoped to html.admin so the screen keeps its own look.
+   One accent, the red from studioplt.com. Light or dark follows the system. */
+html.admin {
+  color-scheme: light;
+  --a-canvas: #f5f3f1;
+  --a-surface: #fffefd;
+  --a-raised: #f4f1ee;
+  --a-line: #e5e0db;
+  --a-line-strong: #cbc4bd;
+  --a-ink: #1f1a18;
+  --a-muted: #655d58;
+  --a-accent: #b01c2c;
+  --a-accent-hover: #931622;
+  --a-accent-strong: #a01827;
+  --a-accent-soft: #f9e8e8;
+  --a-success: #23602e;
+  --a-success-soft: #e4f2e5;
+  --a-warn: #6a4a00;
+  --a-warn-soft: #fbf0cd;
+  --a-danger: #a3190f;
+  --a-danger-soft: #fdebe8;
+}
+
+@media (prefers-color-scheme: dark) {
+  html.admin {
+    color-scheme: dark;
+    --a-canvas: #131110;
+    --a-surface: #1c1918;
+    --a-raised: #262220;
+    --a-line: #332e2b;
+    --a-line-strong: #4b4440;
+    --a-ink: #f0ecea;
+    --a-muted: #aea5a0;
+    --a-accent: #c02a3a;
+    --a-accent-hover: #d13a4a;
+    --a-accent-strong: #f0959d;
+    --a-accent-soft: #3a181c;
+    --a-success: #92d99e;
+    --a-success-soft: #17301c;
+    --a-warn: #f0d07a;
+    --a-warn-soft: #342a10;
+    --a-danger: #ffaaa1;
+    --a-danger-soft: #3b1714;
+  }
+}
+
+html.admin body {
+  background: var(--a-canvas);
+  color: var(--a-ink);
+  font-family: "Geist Variable", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+html.admin dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+/* The message editor. Its text is drawn as it will be on the screen. */
+.message-editor .tiptap {
+  min-height: 6.5rem;
+  padding: 0.75rem 1rem;
+  font-size: 1.25rem;
+  line-height: 1.4;
+  outline: none;
+}
+.message-editor .tiptap p {
+  margin: 0;
+}

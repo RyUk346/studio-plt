@@ -32,3 +32,8 @@ dist-ssr
 
 # Netlify
 .netlify
+
+# SQLite database (contains member names)
+/data
+*.sqlite
+*.sqlite-*

@@ -185,7 +185,7 @@ for (let i = 0; i < clubMembers.length; i += ITEMS_PER_PAGE) {
 
               return (
                 <div
-                  key={`${item.name}-${item.visits}`}
+                  key={item.id}
                   className={`rounded-2xl flex flex-col justify-center border px-4 py-4 backdrop-blur-md transition-all duration-700 ease-out max-[1750px]:py-2 ${tier.cardBg} ${
                     isActivePage && animateCards
                       ? "translate-x-0 opacity-100"

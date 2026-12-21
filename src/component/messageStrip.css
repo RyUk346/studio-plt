@@ -1,0 +1,255 @@
+/* How messages look (MessageView.jsx). The choices are listed in
+   server/messageOptions.js. Sizes are in em so the preview in the admin panel
+   is an exact, smaller copy of the screen. */
+
+.message-strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: #fff;
+  /* Nothing sits behind the text, so the shadow keeps it readable over video. */
+  text-shadow:
+    0 0 0.15em rgb(0 0 0 / 0.7),
+    0 0.05em 0.3em rgb(0 0 0 / 0.6);
+}
+
+.message-content {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 1em;
+  padding: 0.15em 0.5em;
+  line-height: 1.2;
+  white-space: pre;
+  text-align: center;
+}
+
+.message-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  visibility: hidden;
+}
+
+/* ── Text ───────────────────────────────────────────────────────────── */
+.message-bold {
+  font-weight: 700;
+}
+.message-small {
+  font-size: 0.7em;
+}
+.message-large {
+  font-size: 1.4em;
+}
+.message-huge {
+  font-size: 1.9em;
+}
+
+[data-font="classic"] {
+  font-family: Arial, sans-serif;
+}
+[data-font="modern"] {
+  font-family: "Montserrat Variable", Arial, sans-serif;
+  font-weight: 500;
+}
+[data-font="elegant"] {
+  font-family: "Playfair Display Variable", Georgia, serif;
+  font-weight: 500;
+}
+[data-font="handwritten"] {
+  font-family: "Dancing Script Variable", cursive;
+  font-weight: 500;
+}
+[data-font="poster"] {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  letter-spacing: 0.03em;
+}
+
+[data-align="left"] {
+  justify-content: flex-start;
+}
+[data-align="right"] {
+  justify-content: flex-end;
+}
+[data-align="left"] .message-lines {
+  text-align: left;
+}
+[data-align="right"] .message-lines {
+  text-align: right;
+}
+
+/* ── Background. Fills the whole strip. ─────────────────────────────── */
+.message-strip[data-background="dark"] {
+  background: rgb(0 0 0 / 0.65);
+}
+.message-strip[data-background="red"] {
+  background: #b01c2c;
+}
+.message-strip[data-background="light"] {
+  background: rgb(255 255 255 / 0.94);
+  color: #1c1917;
+}
+.message-strip:not([data-background="none"]) {
+  border-radius: 0.5rem;
+  text-shadow: none;
+  animation: message-appear 0.6s both;
+}
+
+/* ── Countdown and QR code ──────────────────────────────────────────── */
+.message-lines + .message-aside {
+  border-left: 0.06em solid rgb(255 255 255 / 0.5);
+  padding-left: 1em;
+}
+[data-background="light"] .message-lines + .message-aside {
+  border-color: rgb(0 0 0 / 0.25);
+}
+
+.message-countdown {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+}
+.message-number {
+  font-size: 2.1em;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.message-unit {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+  text-align: left;
+}
+
+.message-qr {
+  flex-shrink: 0;
+  aspect-ratio: 1;
+  height: 100%;
+  margin-left: 0.5rem;
+  border-radius: 0.5rem;
+  background: #fff;
+  padding: 0.5rem;
+}
+
+/* ── Animations. Only transform, opacity and masks move. ────────────── */
+.message-part {
+  animation: message-rise 0.9s cubic-bezier(0.2, 0.75, 0.25, 1)
+    calc(var(--from-start) * 0.22s) both;
+}
+.message-qr {
+  animation: message-appear 0.9s 0.4s both;
+}
+
+[data-animation="rise"] .message-content {
+  animation: message-float 4s ease-in-out 1.4s infinite;
+}
+
+[data-animation="fade"] .message-part,
+[data-animation="pulse"] .message-part,
+[data-animation="shine"] .message-part {
+  animation-name: message-appear;
+}
+
+[data-animation="slide"] .message-part {
+  animation-name: message-slide;
+}
+
+[data-animation="pop"] .message-part {
+  animation: message-pop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--from-start) * 0.18s)
+    both;
+}
+
+/* Only the countdown fades in; the lines are typed letter by letter. */
+[data-animation="typewriter"] .message-lines .message-part {
+  animation: none;
+}
+[data-animation="typewriter"] .message-aside {
+  animation-name: message-appear;
+}
+.message-letter {
+  animation: message-appear 0.05s calc(var(--letter) * 0.05s) both;
+}
+
+[data-animation="pulse"] .message-content {
+  animation: message-pulse 2.4s ease-in-out 1s infinite;
+}
+
+[data-animation="shine"] .message-content {
+  mask-image: linear-gradient(-70deg, #000 40%, rgb(0 0 0 / 0.35) 50%, #000 60%);
+  mask-size: 300% 100%;
+  animation: message-shine 4s ease-in-out 1s infinite both;
+}
+
+/* Every message leaves the same way. Timing is mirrored by exitMs in
+   MessageStrip.jsx. */
+.message-strip[data-leaving="true"] .message-part {
+  animation: message-sink 0.6s cubic-bezier(0.5, 0, 0.75, 0.3) calc(var(--from-end) * 0.12s)
+    both;
+}
+.message-strip[data-leaving="true"]:not([data-background="none"]),
+.message-strip[data-leaving="true"] .message-qr {
+  animation: message-disappear 0.6s both;
+}
+
+@keyframes message-appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes message-disappear {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes message-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.85em);
+  }
+}
+@keyframes message-sink {
+  to {
+    opacity: 0;
+    transform: translateY(0.85em);
+  }
+}
+@keyframes message-slide {
+  from {
+    opacity: 0;
+    transform: translateX(6em);
+  }
+}
+@keyframes message-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes message-pulse {
+  50% {
+    transform: scale(1.03);
+  }
+}
+@keyframes message-shine {
+  from {
+    mask-position: 100% 0;
+  }
+  50%,
+  to {
+    mask-position: 0 0;
+  }
+}
+@keyframes message-float {
+  25% {
+    transform: translateY(-0.05em);
+  }
+  75% {
+    transform: translateY(0.05em);
+  }
+}

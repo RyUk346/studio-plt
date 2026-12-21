@@ -38,11 +38,6 @@ export default function useReviews() {
           // before it reaches this endpoint. This client-side pass re-runs
           // the SAME deterministic word filter the server applied, so nothing
           // unsafe can render from a stale or edge-case payload.
-          //
-          // It must be isReviewTextSafe, not isMessageSafe — the latter is the
-          // stricter quote-submission filter, and re-running it here silently
-          // dropped reviews the server had already approved (any review saying
-          // "absolutely" or "abs" was discarded). See messageFilter.js.
           .filter(
             (r) => isReviewTextSafe(r.text) && isReviewTextSafe(r.name || ""),
           );

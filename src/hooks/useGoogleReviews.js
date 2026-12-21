@@ -38,8 +38,6 @@ export default function useGoogleReviews() {
           // Defence-in-depth: the backend already runs all three moderation
           // layers. This re-runs the SAME deterministic word filter the
           // server applied, so nothing unsafe can render from a stale payload.
-          // Must be isReviewTextSafe, not the stricter quote filter — see the
-          // note in messageFilter.js.
           .filter(
             (r) => isReviewTextSafe(r.text) && isReviewTextSafe(r.name || ""),
           );

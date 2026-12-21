@@ -6,8 +6,17 @@ import { fileURLToPath } from "url";
 import crypto from "crypto";
 import cookieParser from "cookie-parser";
 import OpenAI from "openai";
+import { openDatabase } from "./server/db.js";
+import { createGoogle } from "./server/google.js";
+import { createMail } from "./server/mail.js";
+import { createAdminRouter } from "./server/admin.js";
+import { signedInAdmin } from "./server/auth.js";
+import { messageForScreen } from "./server/messages.js";
+import { leaderboardForScreen, routineForScreen } from "./server/screenData.js";
 
 const app = express();
+// Nginx runs on this machine; trust it for the visitor's real IP.
+app.set("trust proxy", "loopback");
 app.use(cors());
 app.use(express.json());
 app.use(cookieParser());
@@ -15,78 +24,48 @@ app.use(cookieParser());
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const GOOGLE_API_KEY = process.env.GOOGLE_API_KEY;
-const QUOTE_SCRIPT_URL = process.env.QUOTE_SCRIPT_URL;
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
-
-const BRANCH_SHEET_ID = process.env.BRANCH_SHEET_ID;
-const QUOTE_SHEET_ID = process.env.QUOTE_SHEET_ID;
 
 const SCREEN_LOGIN_TOKEN = process.env.SCREEN_LOGIN_TOKEN;
 const AUTH_COOKIE_SECRET = process.env.AUTH_COOKIE_SECRET;
 const AUTH_COOKIE_NAME = "hg_screen_auth";
 
+const PORT = process.env.PORT || 3000;
 const URL_PREFIX = process.env.URL_PREFIX || "/studio-plt";
 
 // EXTERNAL paths (browser-visible, used in redirects & HTML)
 const MAIN_PATH = `${URL_PREFIX}/Layer1`;
-const MESSAGE_PATH = `${URL_PREFIX}/Message`;
 const LOGIN_PATH = `${URL_PREFIX}/Login`;
 
-// INTERNAL paths (used to match req.path — Nginx strips the prefix before forwarding)
+// INTERNAL paths (used to match req.path, after the prefix is removed below)
 const ROUTE_MAIN = "/Layer1";
-const ROUTE_MESSAGE = "/Message";
-const ROUTE_LOGIN = "/Login";
+
+// Nginx may or may not strip URL_PREFIX before forwarding. Remove it here when
+// it's still present, so routes and the screen login check work either way.
+app.use((req, res, next) => {
+  const rest = req.url.slice(URL_PREFIX.length);
+  if (req.url.startsWith(URL_PREFIX) && /^([/?]|$)/.test(rest)) {
+    req.url = rest.startsWith("/") ? rest : `/${rest}`;
+  }
+  next();
+});
+
+const store = openDatabase();
+// The site's public address, used for links in emails and Google's way back.
+// Set explicitly rather than read from the request, which a visitor could fake.
+const APP_URL = (process.env.APP_URL || `http://localhost:${PORT}${URL_PREFIX}`).replace(/\/$/, "");
+const google = createGoogle({
+  clientId: process.env.GOOGLE_CLIENT_ID,
+  clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+  redirectUri: `${APP_URL}/api/admin/google/callback`,
+});
+app.use("/api/admin", createAdminRouter(store, { google, mail: createMail(), appUrl: APP_URL }));
 
 const openai = OPENAI_API_KEY ? new OpenAI({ apiKey: OPENAI_API_KEY }) : null;
 
-const bannedWords = [
-  "fuck",
-  "shit",
-  "bitch",
-  "bastard",
-  "asshole",
-  "ashole",
-  "cunt",
-  "dick",
-  "piss",
-  "slut",
-  "whore",
-];
-
-function normalizeText(text = "") {
-  return String(text)
-    .toLowerCase()
-    .replace(/[@4]/g, "a")
-    .replace(/[!1|]/g, "i")
-    .replace(/[$5]/g, "s")
-    .replace(/[0]/g, "o")
-    .replace(/[^a-z0-9]/g, "");
-}
-
-function collapseRepeats(text = "") {
-  return text.replace(/(.)\1+/g, "$1");
-}
-
-function isMessageSafe(text = "") {
-  const cleanText = collapseRepeats(normalizeText(text));
-  return !bannedWords.some((word) => cleanText.includes(word));
-}
-
-/* Review text check — deliberately NOT isMessageSafe.
-
-   isMessageSafe strips every space before substring-matching, which is right
-   for the quote submission box (someone may try to sneak "f u c k" past it)
-   but wrong for reviews: ordinary words collide with banned ones once the
-   spaces are gone.
-
-     "who really ..."  → "whoreally" → contains "whore"
-     "absolutely"/"abs" → contains "bs"   (on the client's longer list)
-
-   That silently dropped genuine 5-star reviews. Reviewers aren't gaming a
-   filter, and OpenAI moderation sits behind this, so match whole words and
-   flag one only if it STARTS with a profanity — still catches "fucking",
-   "shitty", "dickhead".
+/* Review text check. Matches whole words and flags one only if it STARTS with
+   a profanity: that still catches "fucking" and "shitty", while "who really"
+   isn't mistaken for a banned word. OpenAI moderation sits behind this.
 
    NOTE: intentionally duplicated from src/utils/messageFilter.js
    (isReviewTextSafe) rather than imported, so the server has no dependency
@@ -148,54 +127,6 @@ async function isAiMessageSafe(text = "") {
   }
 }
 
-async function moderateMessage(text = "") {
-  if (!openai) return { status: "unknown", filtered: "" };
-
-  try {
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
-      messages: [
-        {
-          role: "system",
-          content: `
-You are a strict moderator for a public LED display.
-
-Step 1: Correct spelling and grammar.
-Step 2: Evaluate if the message is suitable.
-
-Allow ONLY:
-- positive
-- motivational
-- encouraging
-
-Reject anything negative, critical, inappropriate.
-
-Respond in JSON format ONLY:
-{
-  "status": "approved" OR "rejected",
-  "filtered": "corrected message"
-}
-          `,
-        },
-        { role: "user", content: text },
-      ],
-      temperature: 0,
-    });
-
-    const raw = response.choices[0].message.content.trim();
-
-    try {
-      return JSON.parse(raw);
-    } catch {
-      console.error("LLM JSON parse failed:", raw);
-      return { status: "unknown", filtered: "" };
-    }
-  } catch (error) {
-    console.error("LLM failed:", error.message);
-    return { status: "unknown", filtered: "" };
-  }
-}
-
 function sign(value) {
   return crypto
     .createHmac("sha256", AUTH_COOKIE_SECRET || "")
@@ -216,38 +147,6 @@ function verifyCookie(cookieValue) {
   if (!payload || !signature) return false;
 
   return payload === "authorized" && signature === sign(payload);
-}
-
-const fetchSheetRange = async (sheetId, range) => {
-  const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${encodeURIComponent(
-    range,
-  )}?key=${GOOGLE_API_KEY}`;
-
-  const res = await fetch(url);
-  const data = await res.json();
-
-  if (!res.ok) {
-    throw new Error(data.error?.message || "Google Sheets error");
-  }
-
-  return data.values || [];
-};
-
-function parseSheetDate(dateStr) {
-  if (!dateStr) return NaN;
-
-  const raw = String(dateStr).trim();
-
-  const normalDate = new Date(raw).getTime();
-  if (!Number.isNaN(normalDate)) return normalDate;
-
-  const parts = raw.split(/[\s/:]+/).map(Number);
-
-  if (parts.length < 5) return NaN;
-
-  const [day, month, year, hour, minute, second = 0] = parts;
-
-  return new Date(year, month - 1, day, hour, minute, second).getTime();
 }
 
 // ---------------- Weather (met.no primary, Open-Meteo fallback) ----------------
@@ -278,9 +177,11 @@ const OPEN_METEO_KEY_PARAM = OPEN_METEO_API_KEY
   : "";
 
 // met.no REQUIRES an identifying User-Agent with contact info, or it returns 403.
+// A website is enough; set WEATHER_CONTACT in .env to send something else.
+const WEATHER_CONTACT =
+  process.env.WEATHER_CONTACT || "+https://hyperglow.co.uk";
 const WEATHER_HEADERS = {
-  "User-Agent":
-    "StudioPLTScreen/1.0 hello@hyperglow.co.uk (+https://hyperglow.co.uk)",
+  "User-Agent": `StudioPLTScreen/1.0 (${WEATHER_CONTACT})`,
   Accept: "application/json",
 };
 
@@ -540,9 +441,9 @@ function extractFiveStarWithText(json) {
 /* ---------------- Review moderation ----------------------------------
    Momence reviews come from verified, paying members on Studio PLT's own
    platform, so the risk profile is far lower than public Google reviews.
-   Two layers are applied (the same first two the quote form uses):
+   Two layers are applied:
 
-     Layer 1 — deterministic banned-word filter (isMessageSafe)
+     Layer 1 — deterministic word filter (isReviewTextSafe)
      Layer 2 — OpenAI omni-moderation endpoint  (isAiMessageSafe)
 
    Verdicts are cached per review id — reviews are immutable once posted,
@@ -1202,335 +1103,49 @@ app.get("/server-logout", (req, res) => {
 });
 
 app.use((req, res, next) => {
-  const requestPath = req.path;
+  const requestPath = req.path.toLowerCase(); // React Router ignores case too
 
+  const mainPath = ROUTE_MAIN.toLowerCase();
   const isMainPath =
-    requestPath === ROUTE_MAIN || requestPath.startsWith(`${ROUTE_MAIN}/`);
+    requestPath === mainPath || requestPath.startsWith(`${mainPath}/`);
 
-  const isPublicPath =
-    requestPath === ROUTE_MESSAGE ||
-    requestPath.startsWith(`${ROUTE_MESSAGE}/`) ||
-    requestPath === ROUTE_LOGIN ||
-    requestPath.startsWith(`${ROUTE_LOGIN}/`) ||
-    requestPath === "/server-login" ||
-    requestPath === "/server-logout" ||
-    requestPath.startsWith("/api/");
-
-  if (!isMainPath || isPublicPath) {
+  if (!isMainPath) {
     return next();
   }
 
   const cookieValue = req.cookies[AUTH_COOKIE_NAME];
 
-  if (verifyCookie(cookieValue)) {
+  // Signed-in admins can look at the screen from the admin panel.
+  if (verifyCookie(cookieValue) || signedInAdmin(store, req)) {
     return next();
   }
 
   return res.redirect(LOGIN_PATH);
 });
 
-app.get("/api/sheets", async (req, res) => {
+// Screen data, stored in SQLite and edited in the admin panel. The path is
+// from when this read Google Sheets; screens already open still use it.
+app.get("/api/sheets", (req, res) => {
   res.set("Cache-Control", "no-store");
 
-  try {
-    const type = req.query.type;
-
-    if (!GOOGLE_API_KEY) {
-      return res.status(500).json({ error: "Missing API key" });
-    }
-
-    if (type === "leaderboard") {
-      const rows = await fetchSheetRange(BRANCH_SHEET_ID, "Leaderboard!A:F");
-
-      if (rows.length < 4) {
-        return res.json({
-          heading: "",
-          subheading: "",
-          leaders: [],
-          milestones: {
-            gold: 40,
-            silver: 25,
-            bronze: 10,
-          },
-        });
-      }
-
-      const heading = String(rows[0]?.[1] || "").trim();
-      const subheading = String(rows[1]?.[1] || "").trim();
-
-      const milestones = {
-        gold: Number(rows[0]?.[5] || 40),
-        silver: Number(rows[1]?.[5] || 25),
-        bronze: Number(rows[2]?.[5] || 10),
-      };
-
-      const headers = rows[3];
-
-      const firstNameIndex = headers.indexOf("First Name");
-      const lastNameIndex = headers.indexOf("Last Name");
-      const visitsIndex = headers.indexOf("Total Visits");
-
-      const sorted = rows
-        .slice(4)
-        .map((r) => ({
-          name: `${r[firstNameIndex] || ""} ${r[lastNameIndex] || ""}`.trim(),
-          visits: Number(r[visitsIndex] || 0),
-        }))
-        .filter((r) => r.name && r.visits > 0)
-        .sort((a, b) => b.visits - a.visits);
-
-      return res.json({
-        heading,
-        subheading,
-        leaders: sorted,
-        milestones,
-      });
-    }
-
-    if (type === "routine") {
-      const rows = await fetchSheetRange(BRANCH_SHEET_ID, "Class Routine!A:E");
-      if (rows.length < 2) {
-        return res.json([]);
-      }
-
-      const headers = rows[0].map((h) => String(h || "").trim());
-
-      const dayIndex = headers.indexOf("DayOfWeek");
-      const classNameIndex = headers.indexOf("ClassName");
-      const instructorIndex = headers.indexOf("Instructor");
-      const startTimeIndex = headers.indexOf("StartTime");
-      const durationIndex = headers.indexOf("Duration");
-
-      if (
-        dayIndex === -1 ||
-        classNameIndex === -1 ||
-        instructorIndex === -1 ||
-        startTimeIndex === -1 ||
-        durationIndex === -1
-      ) {
-        return res.status(400).json({
-          error:
-            'Class Routine tab must contain headers exactly named "DayOfWeek", "ClassName", "Instructor", "StartTime", and "Duration".',
-          headersFound: headers,
-        });
-      }
-
-      const routine = rows
-        .slice(1)
-        .map((row, i) => ({
-          id: i + 1,
-          dayOfWeek: String(row[dayIndex] || "").trim(),
-          title: String(row[classNameIndex] || "").trim(),
-          instructor: String(row[instructorIndex] || "").trim(),
-          startTime: String(row[startTimeIndex] || "").trim(),
-          duration: Number(row[durationIndex] || 0),
-        }))
-        .filter(
-          (item) =>
-            item.dayOfWeek &&
-            item.title &&
-            item.startTime &&
-            !Number.isNaN(item.duration) &&
-            item.duration > 0,
-        );
-
-      return res.json(routine);
-    }
-
-    if (type === "quotes") {
-      const rows = await fetchSheetRange(QUOTE_SHEET_ID, "Quotes!A:H");
-
-      if (rows.length < 2) {
-        return res.json([]);
-      }
-
-      const headers = rows[0].map((h) => String(h || "").trim());
-
-      const timestampIndex = headers.indexOf("Timestamp");
-      const displayNameIndex = headers.indexOf("Display Name");
-      const filteredIndex = headers.indexOf("Filtered Message");
-      const statusIndex = headers.indexOf("Status");
-
-      const quotes = rows
-        .slice(1)
-        .map((row, index) => {
-          const rawTime = String(row[timestampIndex] || "").trim();
-          const timeMs = parseSheetDate(rawTime);
-
-          return {
-            id: index + 1,
-            timeMs,
-            displayName: String(row[displayNameIndex] || "").trim(),
-            quote: String(row[filteredIndex] || "").trim(),
-            status:
-              statusIndex !== -1 && row.length > statusIndex
-                ? String(row[statusIndex] || "")
-                    .trim()
-                    .toLowerCase()
-                : "approved",
-          };
-        })
-        .filter((q) => q.quote)
-        .filter((q) => q.status === "approved")
-        .filter((q) => isMessageSafe(q.quote) && isMessageSafe(q.displayName))
-        .filter((q) => !Number.isNaN(q.timeMs))
-        .filter((q) => q.timeMs >= Date.now() - 60 * 60 * 1000)
-        .sort((a, b) => b.timeMs - a.timeMs);
-      console.log("Fetched quotes:", quotes);
-      return res.json(quotes);
-    }
-
-    return res.status(400).json({ error: "Invalid type" });
-  } catch (err) {
-    return res.status(500).json({ error: err.message });
-  }
+  if (req.query.type === "leaderboard") return res.json(leaderboardForScreen(store));
+  if (req.query.type === "routine") return res.json(routineForScreen(store));
+  return res.status(400).json({ error: "Invalid type" });
 });
 
-app.post("/api/submit-quote", async (req, res) => {
-  try {
-    const body = req.body || null;
+// The message on the bottom strip now, if any. `now` lets the screen end it on
+// time even if the screen's own clock is wrong.
+app.get("/api/message", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const now = Date.now();
+  return res.json({ now, message: messageForScreen(store.getCurrentMessage(now), APP_URL) });
+});
 
-    if (!body) {
-      return res.status(400).json({
-        success: false,
-        error: "Invalid JSON body",
-      });
-    }
-
-    const displayName = String(body.displayName || "").trim();
-    const email = String(body.email || "").trim();
-    const quote = String(body.quote || "").trim();
-    const publicDisplayConsent = Boolean(body.publicDisplayConsent);
-    const marketingConsent = Boolean(body.marketingConsent);
-
-    // 🔴 REQUIRED CONSENT CHECK
-    if (!publicDisplayConsent) {
-      return res.status(400).json({
-        success: false,
-        error: "Public display consent is required.",
-      });
-    }
-
-    if (!displayName || !email || !quote) {
-      return res.status(400).json({
-        success: false,
-        error: "Display name, email, and quote are required.",
-      });
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({
-        success: false,
-        error: "Please enter a valid email address.",
-      });
-    }
-
-    if (!isMessageSafe(displayName) || !isMessageSafe(quote)) {
-      return res.status(400).json({
-        success: false,
-        error: "This message is against our policy.",
-      });
-    }
-
-    const aiNameSafe = await isAiMessageSafe(displayName);
-    const aiQuoteSafe = await isAiMessageSafe(quote);
-    const llmResult = await moderateMessage(quote);
-
-    const filteredQuote = llmResult.filtered;
-    const llmStatus = llmResult.status;
-
-    let status = "approved";
-    let reason = "";
-
-    // Safety filter
-    if (aiNameSafe === false || aiQuoteSafe === false) {
-      status = "rejected";
-      reason = "ai_rejected";
-    }
-
-    // AI failure
-    if (aiNameSafe === "unknown" || aiQuoteSafe === "unknown") {
-      status = "pending";
-      reason = "ai_unknown";
-    }
-
-    // 🔴 LLM decision
-    if (llmStatus === "rejected") {
-      status = "rejected";
-      reason = "llm_rejected";
-    }
-
-    if (llmStatus === "unknown") {
-      status = "pending";
-      reason = "llm_unknown";
-    }
-
-    if (!QUOTE_SCRIPT_URL) {
-      return res.status(500).json({
-        success: false,
-        error: "Missing QUOTE_SCRIPT_URL",
-      });
-    }
-
-    const upstreamRes = await fetch(QUOTE_SCRIPT_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        displayName,
-        email,
-        originalMessage: quote,
-        filteredMessage: status === "approved" ? filteredQuote : "",
-        status,
-        reason,
-        marketingConsent,
-      }),
-    });
-
-    const text = await upstreamRes.text();
-
-    let data;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = { success: upstreamRes.ok, raw: text };
-    }
-
-    if (!upstreamRes.ok || data.success === false) {
-      return res.status(500).json({
-        success: false,
-        error: data.error || "Failed to submit quote to Apps Script",
-        details: data,
-      });
-    }
-
-    if (status === "rejected") {
-      return res.status(400).json({
-        success: false,
-        error: "This message is against our policy.",
-      });
-    }
-
-    if (status === "pending") {
-      return res.json({
-        success: true,
-        message: "Your message has been submitted for review.",
-      });
-    }
-
-    return res.json({
-      success: true,
-      message: "Thank you! Your message has been submitted.",
-    });
-  } catch (error) {
-    console.error("submit-quote error:", error);
-
-    return res.status(500).json({
-      success: false,
-      error: "Moderation check failed. Please try again.",
-    });
-  }
+// Where a message's QR code leads: counts the scan, then opens its link.
+app.get("/api/go/:id", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const link = store.scanMessage(Number(req.params.id));
+  return link ? res.redirect(link) : res.status(404).send("This link is no longer available.");
 });
 
 app.use(express.static(path.join(__dirname, "dist")));
@@ -1539,7 +1154,6 @@ app.use((req, res) => {
   res.sendFile(path.join(__dirname, "dist", "index.html"));
 });
 
-const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
 });

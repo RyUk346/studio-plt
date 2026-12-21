@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
+import { API_BASE } from "../utils/api";
 
 export default function LoginPage() {
   const [params] = useSearchParams();
@@ -8,7 +9,7 @@ export default function LoginPage() {
     const token = params.get("token");
 
     if (token) {
-      window.location.href = `/server-login?token=${encodeURIComponent(token)}`;
+      window.location.href = `${API_BASE}/server-login?token=${encodeURIComponent(token)}`;
     }
   }, [params]);
 
