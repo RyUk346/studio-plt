@@ -9,7 +9,9 @@ export default function LoginPage() {
     const token = params.get("token");
 
     if (token) {
-      window.location.href = `${API_BASE}/server-login?token=${encodeURIComponent(token)}`;
+      // `screen` picks the page to open afterwards.
+      const query = new URLSearchParams({ token, screen: params.get("screen") ?? "" });
+      window.location.href = `${API_BASE}/server-login?${query}`;
     }
   }, [params]);
 

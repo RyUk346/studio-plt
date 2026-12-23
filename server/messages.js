@@ -6,12 +6,14 @@ import {
   FONTS,
   MAX_LINES,
   MAX_LINE_LENGTH,
+  SHOW_ON,
   SIZES,
 } from "./messageOptions.js";
 import { daysUntil } from "../src/utils/ukTime.js";
 
-/* Messages staff put on the screen's bottom strip, each for a chosen time.
-   If two times overlap, the one that starts later shows.
+/* Messages staff put on the screens, each for a chosen time: along the bottom
+   of the reception screen, the studio screen or both. If two overlap on the same
+   screen, the one that starts later shows.
 
    A line is a list of pieces of text, each with its own look:
    [{ text, bold, italic, underline, color, size }] */
@@ -66,9 +68,10 @@ export function validateMessage(body = {}) {
     .filter((line) => line.length);
   const message = {
     lines,
+    screen: pick(SHOW_ON, body.screen, "reception"),
     font: pick(FONTS, body.font, "classic"),
     animation: pick(ANIMATIONS, body.animation, "rise"),
-    align: pick(ALIGNMENTS, body.align, "center"),
+    align: pick(ALIGNMENTS, body.align, "right"),
     background: pick(BACKGROUNDS, body.background, "none"),
     countdown: null,
     link: null,

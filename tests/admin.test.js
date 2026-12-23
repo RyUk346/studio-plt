@@ -176,10 +176,11 @@ test("routine: add, edit, delete, export and re-import", async () => {
   assert.equal(restored.body.routine[0].className, "Soul, slow");
 });
 
+const linesOf = (text) => text.split("\n").map((line) => [{ text: line }]);
+
 test("messages: validated, the latest to start shows, and they end on time", async () => {
   const now = Date.now();
   const minute = 60_000;
-  const linesOf = (text) => text.split("\n").map((line) => [{ text: line }]);
   const add = (text, from, to) =>
     call("POST", "/messages", { json: { lines: linesOf(text), from, to } });
   const shownAt = (ms = now) => {
@@ -222,6 +223,29 @@ test("messages: validated, the latest to start shows, and they end on time", asy
   for (const m of store.listMessages()) await call("DELETE", `/messages/${m.id}`);
   assert.equal(shownAt(), null);
   assert.equal((await call("DELETE", `/messages/${id}`)).status, 404);
+});
+
+test("each screen gets its own messages, or shares one", async () => {
+  const now = Date.now();
+  const add = (text, screen, from) =>
+    call("POST", "/messages", { json: { lines: linesOf(text), screen, from, to: now + 60_000 } });
+  const on = (screen) => {
+    const message = store.getCurrentMessage(now, screen);
+    return message && lineText(message.lines[0]);
+  };
+
+  await add("Reception only", "reception", now - 3000);
+  assert.deepEqual([on("reception"), on("studio")], ["Reception only", null]);
+  await add("Both", "both", now - 2000);
+  assert.deepEqual([on("reception"), on("studio")], ["Both", "Both"]);
+  await add("Studio only", "studio", now - 1000);
+  assert.deepEqual([on("reception"), on("studio")], ["Both", "Studio only"]);
+  // Screens and admin pages opened before this choice existed.
+  assert.equal(lineText(store.getCurrentMessage(now).lines[0]), "Both");
+  await add("No screen", undefined, now - 500);
+  assert.deepEqual([on("reception"), on("studio")], ["No screen", "Studio only"]);
+
+  for (const m of store.listMessages()) await call("DELETE", `/messages/${m.id}`);
 });
 
 test("messages keep allowed styles, a countdown and a counted QR link", async () => {
@@ -305,6 +329,7 @@ test("messages from before styles existed still show", (t) => {
   assert.deepEqual(message.lines.map(lineText), ["One", "Two"]);
   assert.equal(message.countdown, null);
   assert.equal(message.scans, 0);
+  assert.equal(upgraded.getCurrentMessage(50, "studio"), null);
 });
 
 test("insights: milestones reached, close ones, and quiet regulars", (t) => {

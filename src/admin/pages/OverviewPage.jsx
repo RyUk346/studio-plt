@@ -1,9 +1,10 @@
 import { useNavigate } from "react-router-dom";
+import { SHOW_ON } from "../../../server/messageOptions";
 import useNow from "../../hooks/useNow";
 import { formatTime } from "../../utils/date";
 import { formatUkRange, toUkInput } from "../../utils/ukTime";
-import MessagePreview from "../MessagePreview";
-import { congratulation } from "../messageDraft";
+import MessagePreview, { ScreenList } from "../MessagePreview";
+import { congratulation, currentOn } from "../messageDraft";
 import { Badge, Button, EmptyState, PageHeader, Panel } from "../ui";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -61,7 +62,7 @@ function MemberList({ members, detail, action, empty }) {
 export default function OverviewPage({ user, messages, routine, insights, clockSkew }) {
   const now = useNow(10_000) + clockSkew;
   const navigate = useNavigate();
-  const current = messages.find((m) => m.from <= now && m.to > now);
+  const isShowing = messages.some((m) => m.from <= now && m.to > now);
   const next = messages.findLast((m) => m.from > now);
   const classes = classesLeftToday(routine, now);
   const { changes, close = [], quiet } = insights ?? {};
@@ -80,26 +81,36 @@ export default function OverviewPage({ user, messages, routine, insights, clockS
     <>
       <PageHeader
         title={`Hello, ${user.name.split(" ")[0]}`}
-        description="What’s on the screen, and which members to talk to."
+        description="What’s on the screens, and which members to talk to."
       />
       <div className="space-y-5">
         <Panel
-          title="On the screen now"
+          title="On the screens now"
           actions={
             <Button size="sm" onClick={() => navigate("/Admin/messages")}>
-              {current ? "Manage messages" : "Write a message"}
+              {isShowing ? "Manage messages" : "Write a message"}
             </Button>
           }
         >
-          {current ? (
-            <MessagePreview message={current} now={now} />
-          ) : (
-            <EmptyState>No message is showing.</EmptyState>
+          <ScreenList
+            render={(screen) => {
+              const current = currentOn(messages, screen, now);
+              if (!current) return <EmptyState>No message is showing.</EmptyState>;
+              return (
+                <>
+                  <MessagePreview message={current} screen={screen} now={now} />
+                  <p className="mt-2 text-[13px] text-muted">
+                    {formatUkRange(current.from, current.to)}
+                  </p>
+                </>
+              );
+            }}
+          />
+          {next && (
+            <p className="mt-3 text-[13px] text-muted">
+              Next message ({SHOW_ON[next.screen]}): {formatUkRange(next.from, next.to)}
+            </p>
           )}
-          <p className="mt-3 text-[13px] text-muted">
-            {current && `Showing ${formatUkRange(current.from, current.to)}. `}
-            {next && `Next message: ${formatUkRange(next.from, next.to)}.`}
-          </p>
         </Panel>
 
         {insights && (

@@ -56,6 +56,8 @@ function MenuLink({ to, end, label, icon: Icon, onClick }) {
 }
 
 /* The side menu around every admin page. On narrow screens it slides in. */
+const SCREEN_LINKS = { Layer1: "Open reception screen", Studio: "Open studio screen" };
+
 export default function Shell({ user, onSignOut, children }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -110,15 +112,18 @@ export default function Shell({ user, onSignOut, children }) {
               {user.role === "master" ? "Master admin" : "Staff"}, {user.email}
             </span>
           </p>
-          <a
-            href={`${import.meta.env.BASE_URL}Layer1`}
-            target="_blank"
-            rel="noreferrer"
-            className={`${itemClass} ${idleClass}`}
-          >
-            <PiArrowSquareOut className="text-lg" aria-hidden="true" />
-            Open the screen
-          </a>
+          {Object.entries(SCREEN_LINKS).map(([page, name]) => (
+            <a
+              key={page}
+              href={`${import.meta.env.BASE_URL}${page}`}
+              target="_blank"
+              rel="noreferrer"
+              className={`${itemClass} ${idleClass}`}
+            >
+              <PiArrowSquareOut className="text-lg" aria-hidden="true" />
+              {name}
+            </a>
+          ))}
           <button type="button" onClick={onSignOut} className={`${itemClass} ${idleClass}`}>
             <PiSignOut className="text-lg" aria-hidden="true" />
             Sign out
