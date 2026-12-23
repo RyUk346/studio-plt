@@ -7,9 +7,10 @@ import {
   FONTS,
   MAX_LINES,
   MAX_LINE_LENGTH,
+  SHOW_ON,
 } from "../../server/messageOptions";
 import { fromUkInput, toUkInput } from "../utils/ukTime";
-import MessagePreview from "./MessagePreview";
+import { MessagePreviews } from "./MessagePreview";
 import TextEditor from "./TextEditor";
 import { TEMPLATES, blankDraft, endOfDay } from "./messageDraft";
 import { inputClass } from "./styles";
@@ -39,7 +40,7 @@ export default function MessageEditor({ initial, isNew, now, busy, error, onSave
   const isEmpty = !draft.lines.length && !countdown && !link;
 
   const applyTemplate = (template) => {
-    setDraft({ ...blankDraft(now), ...template(now) });
+    setDraft({ ...blankDraft(now), screen: draft.screen, ...template(now) });
     setVersion(version + 1);
   };
 
@@ -64,14 +65,22 @@ export default function MessageEditor({ initial, isNew, now, busy, error, onSave
     >
       <Panel
         title="Preview"
-        description="How it looks along the bottom of the screen. Long text shrinks to fit."
+        description="How it looks along the bottom of each screen. Long text shrinks to fit."
         actions={
           <Button size="sm" icon={PiPlay} onClick={() => setReplays(replays + 1)}>
             Play again
           </Button>
         }
       >
-        <MessagePreview key={`${draft.animation}-${replays}`} message={draft} now={now} />
+        <div className="mb-5">
+          <Choice
+            label="Show on"
+            options={SHOW_ON}
+            value={draft.screen}
+            onChange={(screen) => change({ screen })}
+          />
+        </div>
+        <MessagePreviews key={`${draft.animation}-${replays}`} message={draft} now={now} />
         {isEmpty && <p className="mt-2 text-[13px] text-muted">Type below to see it here.</p>}
       </Panel>
 

@@ -5,9 +5,10 @@ and staff messages. React + Vite front end, one Express server (`server.js`).
 
 | Page | Purpose |
 | --- | --- |
-| `/studio-plt/Layer1` | The screen |
+| `/studio-plt/Layer1` | The reception screen (LP, 1720 × 516): all the widgets |
+| `/studio-plt/Studio` | The studio screen (1L, 1920 × 1080): only the message |
 | `/studio-plt/Admin` | Overview, messages, leaderboard, classes, team and your account |
-| `/studio-plt/Login?token=…` | Unlocks a screen (`SCREEN_LOGIN_TOKEN`). Signed-in admins don't need it |
+| `/studio-plt/Login?token=…` | Unlocks a screen (`SCREEN_LOGIN_TOKEN`). Add `&screen=studio` to open the studio screen afterwards. Signed-in admins don't need it |
 
 `/healand-clinic/` is a separate widget (1920 × 1080) for another brand:
 Christmas decorations swinging in the top left corner, with snow down the left
@@ -40,7 +41,7 @@ import and can be removed from `.env` afterwards.
 
 ## Messages
 
-A message can have its own fonts, sizes, colours and animation, a countdown to
+A message shows on the reception screen, the studio screen or both. It can have its own fonts, sizes, colours and animation, a countdown to
 a date (it goes down at midnight, UK time) and a QR code. The choices are listed
 in `server/messageOptions.js`, and how they look is in
 `src/component/messageStrip.css`.

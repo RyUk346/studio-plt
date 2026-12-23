@@ -1,3 +1,4 @@
+import { isFor } from "../../server/messageOptions";
 import { fromUkInput, toUkInput } from "../utils/ukTime";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -5,9 +6,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /* A draft is a message as the editor holds it: the same fields the server
    stores, except that times are the values of datetime-local inputs. */
 const LOOK = {
+  screen: "both",
   font: "classic",
   animation: "rise",
-  align: "center",
+  align: "right",
   background: "none",
   countdown: null,
   link: null,
@@ -15,6 +17,10 @@ const LOOK = {
 
 const line = (text, look) => [{ text, bold: true, ...look }];
 const GOLD = "#ffd700";
+
+// `messages` is sorted newest start first, and the latest to start wins.
+export const currentOn = (messages, screen, now) =>
+  messages.find((m) => isFor(m, screen) && m.from <= now && m.to > now);
 
 export const blankDraft = (now) => ({
   ...LOOK,
@@ -25,6 +31,7 @@ export const blankDraft = (now) => ({
 
 export const draftFrom = (message) => ({
   ...LOOK,
+  screen: message.screen,
   lines: message.lines,
   font: message.font,
   animation: message.animation,

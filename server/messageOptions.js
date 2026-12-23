@@ -2,6 +2,13 @@
    the admin panel to offer the choices. The looks themselves are in
    src/component/messageStrip.css. */
 
+// The studio's two screens, and the choices for where a message shows.
+export const SCREENS = { reception: "Reception", studio: "Studio" };
+export const SHOW_ON = { both: "Both", ...SCREENS };
+
+export const isFor = (message, screen) =>
+  message.screen === "both" || message.screen === screen;
+
 export const MAX_LINES = 3;
 export const MAX_LINE_LENGTH = 80;
 

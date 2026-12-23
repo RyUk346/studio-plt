@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { PiPlus } from "react-icons/pi";
 import { useLocation, useNavigate } from "react-router-dom";
+import { SCREENS } from "../../../server/messageOptions";
 import { formatUkRange } from "../../utils/ukTime";
 import useNow from "../../hooks/useNow";
 import MessageEditor from "../MessageEditor";
-import MessagePreview from "../MessagePreview";
+import { MessagePreviews } from "../MessagePreview";
 import { useConfirm } from "../feedback";
-import { blankDraft, draftFrom, payloadFrom } from "../messageDraft";
+import { blankDraft, currentOn, draftFrom, payloadFrom } from "../messageDraft";
 import { Badge, Button, EmptyState, Notice, PageHeader, Panel } from "../ui";
 import useAdminAction from "../useAdminAction";
 
@@ -14,8 +15,15 @@ const titleOf = ({ lines, countdown }) =>
   lines.map((line) => line.map((piece) => piece.text).join("")).join(" ") ||
   `Countdown to ${countdown?.name}`;
 
-function StatusBadge({ message, current, now }) {
-  if (message === current) return <Badge tone="success">On screen now</Badge>;
+function StatusBadge({ message, messages, now }) {
+  const showing = Object.keys(SCREENS).filter((s) => currentOn(messages, s, now) === message);
+  if (showing.length) {
+    return (
+      <Badge tone="success">
+        On {showing.length > 1 ? "both screens" : SCREENS[showing[0]]} now
+      </Badge>
+    );
+  }
   if (message.to <= now) return <Badge>Ended</Badge>;
   if (message.from > now) return <Badge tone="warn">Scheduled</Badge>;
   return <Badge>Hidden by a newer message</Badge>;
@@ -31,9 +39,6 @@ export default function MessagesPage({ messages, clockSkew, onData }) {
   const [editing, setEditing] = useState(() =>
     prepared ? { id: null, draft: { ...blankDraft(now), ...prepared } } : null,
   );
-
-  // The list is sorted newest start first, and the latest to start wins.
-  const current = messages.find((m) => m.from <= now && m.to > now);
 
   const close = () => {
     setEditing(null);
@@ -58,7 +63,7 @@ export default function MessagesPage({ messages, clockSkew, onData }) {
 
   const stop = async (message) => {
     const yes = await confirm({
-      title: "Take this message off the screen?",
+      title: `Take this message off ${message.screen === "both" ? "both screens" : "the screen"}?`,
       body: titleOf(message),
       action: "Take off",
     });
@@ -95,7 +100,7 @@ export default function MessagesPage({ messages, clockSkew, onData }) {
     <>
       <PageHeader
         title="Messages"
-        description="Text along the bottom of the screen. If two overlap, the one that starts later shows."
+        description="Text along the bottom of the reception and studio screens. If two overlap on the same screen, the one that starts later shows."
         actions={
           <Button
             variant="primary"
@@ -120,9 +125,9 @@ export default function MessagesPage({ messages, clockSkew, onData }) {
         {messages.map((message) => (
           <li key={message.id}>
             <Panel>
-              <MessagePreview message={message} now={Math.min(now, message.to - 1)} />
+              <MessagePreviews message={message} now={Math.min(now, message.to - 1)} />
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-                <StatusBadge message={message} current={current} now={now} />
+                <StatusBadge message={message} messages={messages} now={now} />
                 <span className="text-[13px] text-muted">
                   {formatUkRange(message.from, message.to)}
                 </span>

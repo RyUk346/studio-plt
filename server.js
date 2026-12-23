@@ -34,11 +34,14 @@ const PORT = process.env.PORT || 3000;
 const URL_PREFIX = process.env.URL_PREFIX || "/studio-plt";
 
 // EXTERNAL paths (browser-visible, used in redirects & HTML)
-const MAIN_PATH = `${URL_PREFIX}/Layer1`;
 const LOGIN_PATH = `${URL_PREFIX}/Login`;
 
 // INTERNAL paths (used to match req.path, after the prefix is removed below)
-const ROUTE_MAIN = "/Layer1";
+// Pages that need the screen login: all the widgets (reception), and only the
+// message (studio).
+const SCREEN_ROUTES = { reception: "/Layer1", studio: "/Studio" };
+const screenFrom = (value) =>
+  Object.hasOwn(SCREEN_ROUTES, String(value)) ? String(value) : "reception";
 
 // Nginx may or may not strip URL_PREFIX before forwarding. Remove it here when
 // it's still present, so routes and the screen login check work either way.
@@ -1080,14 +1083,14 @@ app.get("/server-login", (req, res) => {
           </style>
           <script>
             setTimeout(() => {
-              window.location.replace("${MAIN_PATH}");
+              window.location.replace("${URL_PREFIX}${SCREEN_ROUTES[screenFrom(req.query.screen)]}");
             }, 1200);
           </script>
         </head>
         <body>
           <div class="card">
             <div class="title">Device authorized</div>
-            <div class="sub">Logging in to main screen...</div>
+            <div class="sub">Opening the screen...</div>
           </div>
         </body>
       </html>
@@ -1105,11 +1108,11 @@ app.get("/server-logout", (req, res) => {
 app.use((req, res, next) => {
   const requestPath = req.path.toLowerCase(); // React Router ignores case too
 
-  const mainPath = ROUTE_MAIN.toLowerCase();
-  const isMainPath =
-    requestPath === mainPath || requestPath.startsWith(`${mainPath}/`);
+  const isScreen = Object.values(SCREEN_ROUTES)
+    .map((route) => route.toLowerCase())
+    .some((route) => requestPath === route || requestPath.startsWith(`${route}/`));
 
-  if (!isMainPath) {
+  if (!isScreen) {
     return next();
   }
 
@@ -1133,12 +1136,14 @@ app.get("/api/sheets", (req, res) => {
   return res.status(400).json({ error: "Invalid type" });
 });
 
-// The message on the bottom strip now, if any. `now` lets the screen end it on
-// time even if the screen's own clock is wrong.
+// The message on ?screen= now, if any. `now` lets the screen end it on time even
+// if the screen's own clock is wrong. Screens already open don't say which they
+// are: those are the reception.
 app.get("/api/message", (req, res) => {
   res.set("Cache-Control", "no-store");
   const now = Date.now();
-  return res.json({ now, message: messageForScreen(store.getCurrentMessage(now), APP_URL) });
+  const message = store.getCurrentMessage(now, screenFrom(req.query.screen));
+  return res.json({ now, message: messageForScreen(message, APP_URL) });
 });
 
 // Where a message's QR code leads: counts the scan, then opens its link.

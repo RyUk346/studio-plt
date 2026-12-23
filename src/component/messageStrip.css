@@ -187,7 +187,7 @@
 }
 
 /* Every message leaves the same way. Timing is mirrored by exitMs in
-   MessageStrip.jsx. */
+   useScreenMessage.js. */
 .message-strip[data-leaving="true"] .message-part {
   animation: message-sink 0.6s cubic-bezier(0.5, 0, 0.75, 0.3) calc(var(--from-end) * 0.12s)
     both;

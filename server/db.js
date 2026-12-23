@@ -215,10 +215,11 @@ function createStore(db) {
     lines: text ? text.split("\n").map((line) => [{ text: line, bold: true }]) : [],
     font: "classic",
     animation: "rise",
-    align: "center",
+    align: "right",
     background: "none",
     countdown: null,
     link: null,
+    screen: "reception", // the only one there was at first
     ...JSON.parse(options),
     ...row,
   });
@@ -236,14 +237,16 @@ function createStore(db) {
       .all()
       .map(readMessage);
 
-  // The latest to start wins if times overlap.
-  const getCurrentMessage = (now = Date.now()) => {
+  // The latest to start wins if times overlap on the same screen.
+  const getCurrentMessage = (now = Date.now(), screen = "reception") => {
     const row = db
       .prepare(
         `SELECT ${MESSAGE_COLUMNS} FROM messages
-         WHERE from_ms <= @now AND to_ms > @now ORDER BY from_ms DESC, id DESC LIMIT 1`,
+         WHERE from_ms <= @now AND to_ms > @now
+           AND COALESCE(json_extract(options, '$.screen'), 'reception') IN ('both', @screen)
+         ORDER BY from_ms DESC, id DESC LIMIT 1`,
       )
-      .get({ now });
+      .get({ now, screen });
     return row ? readMessage(row) : null;
   };
 
