@@ -1,14 +1,19 @@
 /* Christmas decorations that swing at the top left, with snow that bounces off
    them or breaks. Everything is measured in pixels of a 1920 x 1080 screen and
-   scaled to the window, so it looks the same on every screen. */
+   scaled to the window, so it looks the same on every screen.
 
-const WIDTH = 520; // the snow's column, from the left edge
+   snow/index.html uses this too, for snow over the whole screen and nothing else. */
+
+const canvas = document.querySelector("canvas");
+const SNOW_ONLY = canvas.hasAttribute("data-snow-only");
+const COLUMN = 520; // the width of the snow beside the decorations, from the left edge
 
 /* Snow. Each range goes from far flakes to near ones. `count` is how many fall
    behind the decorations, hit them, and fall in front of them. Only the middle
-   ones touch anything; the others also keep snow below the decorations. */
+   ones touch anything; the others also keep snow below the decorations. With snow
+   only, the counts are for a 1920 x 1080 screen: 100 snowflakes and 160 dots. */
 const SNOWFLAKES = {
-  count: { behind: 18, hits: 26, front: 10 },
+  count: SNOW_ONLY ? { behind: 33, hits: 48, front: 19 } : { behind: 18, hits: 26, front: 10 },
   size: [22, 50],
   speed: [38, 92], // pixels per second
   opacity: [0.8, 1],
@@ -17,7 +22,7 @@ const SNOWFLAKES = {
   breaks: true,
 };
 const DOTS = {
-  count: { behind: 45, hits: 45, front: 18 },
+  count: SNOW_ONLY ? { behind: 67, hits: 67, front: 26 } : { behind: 45, hits: 45, front: 18 },
   size: [6.5, 16],
   speed: [43, 97],
   opacity: [0.7, 0.95],
@@ -25,9 +30,10 @@ const DOTS = {
   spin: 0,
   breaks: false,
 };
+const PACE = SNOW_ONLY ? 0.8 : 1; // snow over the whole screen falls more slowly
 const NEAR = { behind: [0, 0.4], hits: [0, 1], front: [0.35, 1] }; // 0 is far, 1 near
 const FADE = 0.25; // share of the width over which snow fades at the right
-const BREAK_AT = 70; // a snowflake hit faster than this breaks; slower, it bounces
+const BREAK_AT = 45; // a snowflake hit faster than this breaks; slower, it bounces
 const BOUNCE = 0.6; // how much of the hit's speed it bounces away with
 const HELD = 0.8; // seconds snow can stay caught on something before it crumbles
 
@@ -38,7 +44,9 @@ const HELD = 0.8; // seconds snow can stay caught on something before it crumble
    `path` gives x, y, scale, angle and chain angle for a place in the swing, as
    [a, b, c, d] in a + b*q + c*q^2 + d*q^3, where q goes from -1 to 1 and back.
    `center` is the point in the picture that follows the path, and `hook` is how
-   far above it the chain starts. Snow hits the `radius` or the `outline`. */
+   far above it the chain starts. Snow hits the `radius` or the `outline`. All of
+   it is for the original artwork, and SIZE shrinks it towards the corner. */
+const SIZE = 0.54; // of the decorations and their swing; 1 is the original artwork
 const SWING = 5.4;
 const PICTURES = 95;
 const ORNAMENTS = [
@@ -109,21 +117,25 @@ const ORNAMENTS = [
   },
 ];
 
-/* chains.webp has both chains side by side, at twice their size. */
-const CHAINS = { red: 0, silver: 28 };
+/* chains.webp has both chains side by side, at twice their size. It is halved once
+   while loading, because shrinking it that much in every frame makes it flicker. */
+const CHAINS = { red: 0, silver: 14 };
 const CHAIN = { width: 14, height: 580, radius: 3 };
 
-const canvas = document.querySelector("canvas");
+if (SNOW_ONLY) ORNAMENTS.length = 0; // nothing to draw or hit
+
 const ctx = canvas.getContext("2d");
 const between = (min, max) => min + Math.random() * (max - min);
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 let scale = 1; // window pixels for one pixel of the 1920 x 1080 layout
+let width = COLUMN; // of the snow, in layout pixels
 let floor = 1080; // the bottom of the window, in layout pixels
 const resize = () => {
   const sharpness = Math.min(devicePixelRatio || 1, 2);
   scale = (Math.min(innerWidth, (innerHeight * 16) / 9) / 1920) * sharpness;
-  canvas.width = Math.round(WIDTH * scale);
+  if (SNOW_ONLY) width = (innerWidth * sharpness) / scale;
+  canvas.width = Math.round(width * scale);
   canvas.height = Math.round(innerHeight * sharpness);
   floor = canvas.height / scale;
 };
@@ -134,17 +146,18 @@ resize();
 
 // Unpacked once and kept: a plain <img> this large may be unpacked again for
 // every frame, which is far too slow.
-const load = async (src) => {
+const load = async (src, options) => {
   const response = await fetch(src);
   if (!response.ok) throw new Error(`${src}: ${response.status}`);
-  return createImageBitmap(await response.blob());
+  return createImageBitmap(await response.blob(), options);
 };
 
 const place = (ornament, seconds) => {
   const q = Math.cos(2 * Math.PI * (seconds / SWING - ornament.phase));
-  const [x, y, size, angle, chainAngle] = ornament.path.map(
+  const [pathX, pathY, pathSize, angle, chainAngle] = ornament.path.map(
     ([a, b, c, d]) => a + q * (b + q * (c + q * d)),
   );
+  const [x, y, size] = [pathX * SIZE, pathY * SIZE, pathSize * SIZE];
   // Where the chain meets the ornament, and a point far above on the chain.
   const hookX = x + Math.sin(angle) * ornament.hook * size;
   const hookY = y - Math.cos(angle) * ornament.hook * size;
@@ -196,8 +209,9 @@ const drawOrnaments = (pictures, chains) => {
   ORNAMENTS.forEach(({ now, width, height, center, chain }, i) => {
     ctx.setTransform(scale, 0, 0, scale, now.hookX * scale, now.hookY * scale);
     ctx.rotate(now.chainAngle);
+    ctx.scale(SIZE, SIZE);
     ctx.drawImage(
-      chains, CHAINS[chain], 0, 28, chains.height,
+      chains, CHAINS[chain], 0, CHAIN.width, chains.height,
       -CHAIN.width / 2, -CHAIN.height, CHAIN.width, CHAIN.height,
     );
     ctx.setTransform(scale, 0, 0, scale, now.x * scale, now.y * scale);
@@ -273,7 +287,7 @@ const newFlake = (kind, look, layer) => {
   const near = farthest + Math.random() ** 2 * (nearest - farthest);
   const pick = ([far, close]) => far + near * (close - far);
   const size = pick(kind.size);
-  const speed = pick(kind.speed);
+  const speed = pick(kind.speed) * PACE;
   return {
     kind,
     look,
@@ -283,7 +297,7 @@ const newFlake = (kind, look, layer) => {
     radius: size * 0.36,
     speed,
     opacity: pick(kind.opacity),
-    x: Math.random() * WIDTH,
+    x: Math.random() * width,
     y: -size - Math.random() * 120,
     vx: 0,
     vy: speed,
@@ -300,13 +314,14 @@ const flakes = [];
 let pieces = []; // what is left of broken snow, for a second or two
 
 const startSnow = () => {
+  const share = SNOW_ONLY ? width / 1920 : 1; // more on a wider window
   for (const kind of [SNOWFLAKES, DOTS]) {
     for (const [layer, count] of Object.entries(kind.count)) {
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < Math.round(count * share); i++) {
         const look = kind === SNOWFLAKES ? snowflakes[i % snowflakes.length] : null;
         const flake = newFlake(kind, look, layer);
         do {
-          flake.x = Math.random() * WIDTH;
+          flake.x = Math.random() * width;
           flake.y = Math.random() * floor;
         } while (layer === "hits" && ORNAMENTS.some((ornament) => touch(ornament, flake)));
         flakes.push(flake);
@@ -373,11 +388,11 @@ const touch = ({ now, radius, outline }, flake) => {
     [nx, ny] = [dx / distance, dy / distance];
     gap = distance - radius * now.size;
   } else {
-    if (Math.hypot(dx, dy) > 110 + flake.radius) return null;
+    if (Math.hypot(dx, dy) > 110 * now.size + flake.radius) return null;
     const cos = Math.cos(now.angle);
     const sin = Math.sin(now.angle);
-    const x = dx * cos + dy * sin;
-    const y = dy * cos - dx * sin;
+    const x = (dx * cos + dy * sin) / now.size;
+    const y = (dy * cos - dx * sin) / now.size;
     let inside = false;
     let best = Infinity;
     let bx, by;
@@ -391,7 +406,7 @@ const touch = ({ now, radius, outline }, flake) => {
     const side = (inside ? -1 : 1) / (best || 1);
     nx = (bx * cos - by * sin) * side;
     ny = (bx * sin + by * cos) * side;
-    gap = inside ? -best : best;
+    gap = (inside ? -best : best) * now.size;
   }
   const depth = flake.radius - gap;
   if (depth <= 0) return null;
@@ -400,11 +415,11 @@ const touch = ({ now, radius, outline }, flake) => {
 
 const touchChain = ({ now }, flake) => {
   if (flake.y > now.hookY + flake.radius) return null;
-  const topX = now.hookX + Math.sin(now.chainAngle) * CHAIN.height;
-  const topY = now.hookY - Math.cos(now.chainAngle) * CHAIN.height;
+  const topX = now.hookX + Math.sin(now.chainAngle) * CHAIN.height * SIZE;
+  const topY = now.hookY - Math.cos(now.chainAngle) * CHAIN.height * SIZE;
   const [px, py] = nearestOnLine(flake.x, flake.y, now.hookX, now.hookY, topX, topY);
   const distance = Math.hypot(flake.x - px, flake.y - py) || 1;
-  const depth = flake.radius + CHAIN.radius - distance;
+  const depth = flake.radius + CHAIN.radius * SIZE - distance;
   if (depth <= 0) return null;
   return {
     nx: (flake.x - px) / distance,
@@ -459,7 +474,7 @@ const moveSnow = (seconds, step) => {
     fall(flake, seconds, step);
     const hit = flake.layer === "hits" ? collide(flake, step) : null;
     if (hit) breakFlake(flake, hit);
-    const gone = flake.y > floor + flake.size || flake.x < -flake.size || flake.x > WIDTH + flake.size;
+    const gone = flake.y > floor + flake.size || flake.x < -flake.size || flake.x > width + flake.size;
     if (hit || gone) flakes[i] = newFlake(flake.kind, flake.look, flake.layer);
   });
   for (const piece of pieces) {
@@ -471,8 +486,8 @@ const moveSnow = (seconds, step) => {
 };
 
 const drawFlake = ({ image, size, x, y, angle, opacity, life, left }) => {
-  // Gone before the right edge, so the snow has no visible border.
-  const edge = clamp((WIDTH - x - size / 2) / (WIDTH * FADE), 0, 1);
+  // Gone before the column's right edge, so the snow has no visible border.
+  const edge = SNOW_ONLY ? 1 : clamp((width - x - size / 2) / (width * FADE), 0, 1);
   const age = life ? Math.min(1, (left / life) * 1.6) : 1;
   ctx.globalAlpha = opacity * edge * age;
   ctx.setTransform(scale, 0, 0, scale, x * scale, y * scale);
@@ -487,7 +502,10 @@ const drawSnow = (layer) => {
 // ---------- Run ----------
 
 const start = async () => {
-  const [pictures, chains] = await Promise.all([load("ornaments.webp"), load("chains.webp")]);
+  const [pictures, chains] = SNOW_ONLY ? [] : await Promise.all([
+    load("ornaments.webp"),
+    load("chains.webp", { resizeHeight: CHAIN.height, resizeQuality: "high" }),
+  ]);
   let clock = 0;
   let last = null;
   moveOrnaments(clock, 1 / 60);
@@ -508,7 +526,7 @@ const start = async () => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     drawSnow("behind");
     ctx.globalAlpha = 1;
-    drawOrnaments(pictures, chains);
+    if (!SNOW_ONLY) drawOrnaments(pictures, chains);
     drawSnow("hits");
     for (const piece of pieces) drawFlake(piece);
     drawSnow("front");
