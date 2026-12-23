@@ -35,6 +35,10 @@
   width: max-content;
   visibility: hidden;
 }
+/* Moving text would seem to need more room than it does. */
+.message-measure * {
+  animation: none !important;
+}
 
 /* ── Text ───────────────────────────────────────────────────────────── */
 .message-bold {

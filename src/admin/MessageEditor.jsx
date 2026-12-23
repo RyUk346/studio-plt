@@ -103,7 +103,7 @@ export default function MessageEditor({ initial, isNew, now, busy, error, onSave
         />
         <p className="mt-2 text-[13px] text-muted">
           Up to {MAX_LINES} lines of {MAX_LINE_LENGTH} characters. Select some words to style just
-          those.
+          those. The countdown changes size when all of the text does.
         </p>
         <div className="mt-5 grid gap-5 lg:grid-cols-2">
           <Choice label="Font" options={FONTS} value={draft.font} onChange={(font) => change({ font })} />

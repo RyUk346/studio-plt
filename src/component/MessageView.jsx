@@ -66,11 +66,24 @@ function Countdown({ name, date, now }) {
   );
 }
 
+// The size all of the text has, if it's the same everywhere.
+function sharedSize(lines) {
+  const sizes = new Set(
+    lines
+      .flat()
+      .filter((piece) => piece.text.trim())
+      .map((piece) => piece.size),
+  );
+  return sizes.size === 1 ? [...sizes][0] : undefined;
+}
+
 function Content({ message, now }) {
   const { lines, animation } = message;
   // Once the day is over, only the text stays.
   const countdown =
     message.countdown && daysUntil(message.countdown.date, now) >= 0 ? message.countdown : null;
+  // The countdown goes along with the text, unless only some words are resized.
+  const countdownSize = sharedSize(lines);
   const partCount = lines.length + (countdown ? 1 : 0);
   const order = (index) => ({
     "--from-start": index,
@@ -101,7 +114,10 @@ function Content({ message, now }) {
         </div>
       )}
       {countdown && (
-        <div className="message-part message-aside" style={order(lines.length)}>
+        <div
+          className={`message-part message-aside ${countdownSize ? `message-${countdownSize}` : ""}`}
+          style={order(lines.length)}
+        >
           <Countdown {...countdown} now={now} />
         </div>
       )}
