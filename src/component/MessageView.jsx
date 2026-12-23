@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { QRCode } from "react-qr-code";
-import { daysUntil } from "../utils/ukTime";
+import { daysUntil, minutesUntil } from "../utils/ukTime";
 import "@fontsource-variable/montserrat";
 import "@fontsource-variable/playfair-display";
 import "@fontsource-variable/dancing-script";
@@ -52,14 +52,36 @@ function Piece({ piece, firstLetter }) {
   );
 }
 
-function Countdown({ name, date, now }) {
+// What's left as [number, unit] pairs: days, or hours and minutes on the last day.
+function timeLeft(date, now) {
   const days = daysUntil(date, now);
-  if (days === 0) return <span className="message-bold">{name} is here!</span>;
+  if (days !== 1) return [[days, "days"]];
+  const minutes = minutesUntil(date, now);
+  if (minutes < 60) return [[minutes, "m"]];
+  return [
+    [Math.floor(minutes / 60), "h"],
+    [String(minutes % 60).padStart(2, "0"), "m"],
+  ];
+}
+
+function Countdown({ name, date, now }) {
+  const left = timeLeft(date, now);
+  if (left[0][0] === 0) return <span className="message-bold">{name} is here!</span>;
+  const inDays = left[0][1] === "days";
   return (
     <span className="message-countdown">
-      <span className="message-number">{days}</span>
+      <span className="message-number">
+        {inDays
+          ? left[0][0]
+          : left.map(([number, unit]) => (
+              <span key={unit} className="message-time">
+                {number}
+                <span className="message-time-unit">{unit}</span>
+              </span>
+            ))}
+      </span>
       <span className="message-unit">
-        <span>{days === 1 ? "day" : "days"} till</span>
+        <span>{inDays ? "days till" : "till"}</span>
         <span className="message-bold">{name}</span>
       </span>
     </span>
@@ -132,7 +154,7 @@ export default function MessageView({ message, now, leaving = false }) {
   const hasQr = Boolean(message.qr);
   // What changes how much room the message needs.
   const { lines, font, countdown } = message;
-  const days = countdown && daysUntil(countdown.date, now);
+  const left = countdown && timeLeft(countdown.date, now).join();
 
   // Sized before anything is painted, and again when the strip resizes or a
   // font arrives.
@@ -151,7 +173,7 @@ export default function MessageView({ message, now, leaving = false }) {
       observer.disconnect();
       document.fonts.removeEventListener("loadingdone", fit);
     };
-  }, [lines, font, countdown, days, hasQr]);
+  }, [lines, font, countdown, left, hasQr]);
 
   return (
     <div

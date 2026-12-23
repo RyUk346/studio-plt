@@ -141,6 +141,14 @@
 .message-measure .message-number {
   overflow: clip;
 }
+/* The last day: 5h 20m, with small letters after the numbers. */
+.message-time + .message-time {
+  margin-left: 0.18em;
+}
+.message-time-unit {
+  margin-left: 0.04em;
+  font-size: 0.5em;
+}
 .message-unit {
   display: flex;
   flex-direction: column;

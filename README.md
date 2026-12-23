@@ -32,7 +32,7 @@ import and can be removed from `.env` afterwards.
 ## Messages
 
 A message shows on the reception screen, the studio screen or both. It can have its own fonts, sizes, colours and animation, a countdown to
-a date (it goes down at midnight, UK time) and a QR code. The choices are listed
+a date (days, then hours and minutes on the last day, UK time) and a QR code. The choices are listed
 in `server/messageOptions.js`, and how they look is in
 `src/component/messageStrip.css`.
 

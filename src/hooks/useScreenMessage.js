@@ -5,7 +5,6 @@ import { API_BASE } from "../utils/api";
 /* The message on one of the screens, shown for the time staff picked in the
    admin panel. */
 const POLL_MS = 5000;
-const COUNTDOWN_CHECK_MS = 10_000;
 
 // How long a message takes to leave. Keep in step with messageStrip.css.
 const exitMs = ({ lines }) => 600 + 120 * lines.length + 100;
@@ -55,7 +54,7 @@ function useCurrentMessage(screen) {
    key, so every new message comes in with its animation. */
 export default function useScreenMessage(screen) {
   const { message, skew } = useCurrentMessage(screen);
-  const now = useNow(COUNTDOWN_CHECK_MS) + skew;
+  const now = useNow() + skew;
   const [shown, setShown] = useState(null); // on the screen, possibly leaving
   const [leaving, setLeaving] = useState(false);
 

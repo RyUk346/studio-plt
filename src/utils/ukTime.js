@@ -52,3 +52,9 @@ export function formatUkRange(from, to) {
 export function daysUntil(date, now) {
   return Math.round((Date.parse(date) - Date.parse(toUkInput(now).slice(0, 10))) / 86_400_000);
 }
+
+// Minutes until a YYYY-MM-DD date starts in the UK. A started minute counts, so
+// it's 1 until the very end.
+export function minutesUntil(date, now) {
+  return Math.ceil((fromUkInput(`${date}T00:00`) - now) / 60_000);
+}

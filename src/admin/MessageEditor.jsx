@@ -132,7 +132,7 @@ export default function MessageEditor({ initial, isNew, now, busy, error, onSave
         <Panel>
           <Switch
             label="Countdown"
-            description="Shows the number of days left. It goes down by one at midnight, UK time."
+            description="Shows the days left, then hours and minutes on the last day. UK time."
             checked={Boolean(countdown)}
             onChange={(on) => change({ countdown: on ? { name: "", date: "" } : null })}
           />
