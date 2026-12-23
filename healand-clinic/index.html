@@ -15,20 +15,8 @@
         background: transparent;
       }
 
-      /* Made for a 1920 x 1080 screen. The GIF is a 1280 x 720 canvas with the
-         decorations at its top left; at 2/3 of the screen width it shows at its
-         own size, so it stays sharp. Other windows show the same layout, scaled.
-         For bigger or smaller decorations, change 2 / 3 (1 fills the screen). */
-      img {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: calc(min(100vw, 100vh * 16 / 9) * 2 / 3);
-        height: auto;
-      }
-
-      /* Snow falls from top to bottom, only on the decorations' side: 520 px
-         wide on a 1920 x 1080 screen. */
+      /* The left 520 px of a 1920 x 1080 screen, from top to bottom. Other
+         windows show the same layout, scaled. */
       canvas {
         position: fixed;
         top: 0;
@@ -40,136 +28,7 @@
     </style>
   </head>
   <body>
-    <img src="christmas.gif" alt="" />
     <canvas></canvas>
-
-    <script>
-      /* Falling snow: turning snowflakes with small white dots between them.
-         Sizes and speeds are shares of the screen height, so it looks the same
-         on every screen. Each range goes from far flakes to near ones. */
-      const SNOWFLAKES = {
-        count: 26,
-        size: [0.02, 0.046],
-        speed: [0.035, 0.085], // screen heights per second
-        opacity: [0.8, 1],
-        sway: [0.012, 0.04],
-        spin: 0.5, // fastest turn, in radians per second
-      };
-      const DOTS = {
-        count: 50,
-        size: [0.006, 0.015],
-        speed: [0.04, 0.09],
-        opacity: [0.7, 0.95],
-        sway: [0.008, 0.03],
-        spin: 0,
-      };
-      const FADE = 0.25; // share of the width over which snow fades at the right
-
-      const canvas = document.querySelector("canvas");
-      const ctx = canvas.getContext("2d");
-      const between = (min, max) => min + Math.random() * (max - min);
-
-      // Each shape is drawn once, 128 x 128 around its centre, and reused. The
-      // blue edges keep the white visible on light backgrounds.
-      const shape = (paint) => {
-        const image = document.createElement("canvas");
-        image.width = image.height = 128;
-        const pen = image.getContext("2d");
-        pen.translate(64, 64);
-        paint(pen);
-        return image;
-      };
-
-      const dot = shape((pen) => {
-        pen.shadowColor = "rgba(60, 105, 155, 0.75)";
-        pen.shadowBlur = 16;
-        pen.fillStyle = "#fff";
-        pen.beginPath();
-        pen.arc(0, 0, 42, 0, Math.PI * 2);
-        pen.fill();
-      });
-
-      // Six arms. Each branch is [distance from the centre, length].
-      const snowflake = (branches) =>
-        shape((pen) => {
-          const arms = new Path2D();
-          for (let i = 0; i < 6; i++) {
-            const arm = new Path2D();
-            arm.moveTo(0, 0);
-            arm.lineTo(0, -52);
-            for (const [at, length] of branches) {
-              arm.moveTo(-length * 0.8, -at - length * 0.6);
-              arm.lineTo(0, -at);
-              arm.lineTo(length * 0.8, -at - length * 0.6);
-            }
-            arms.addPath(arm, new DOMMatrix().rotate(i * 60));
-          }
-          pen.lineCap = pen.lineJoin = "round";
-          pen.lineWidth = 13;
-          pen.strokeStyle = "rgba(95, 145, 195, 0.5)";
-          pen.stroke(arms);
-          pen.lineWidth = 7;
-          pen.strokeStyle = "#fff";
-          pen.stroke(arms);
-        });
-
-      const snowflakes = [
-        snowflake([[22, 16], [36, 14]]),
-        snowflake([[30, 20]]),
-        snowflake([[16, 12], [28, 16], [41, 10]]),
-      ];
-
-      // Near flakes are bigger, faster and clearer. Most are far away.
-      const scatter = (kind, images) =>
-        Array.from({ length: kind.count }, (_, i) => {
-          const near = Math.random() ** 2;
-          const pick = ([far, close]) => far + near * (close - far);
-          return {
-            image: images[i % images.length],
-            size: pick(kind.size),
-            speed: pick(kind.speed),
-            opacity: pick(kind.opacity),
-            spin: between(-kind.spin, kind.spin),
-            x: Math.random(),
-            y: Math.random(),
-            sway: between(...kind.sway),
-            swaySpeed: between(0.4, 1),
-            phase: between(0, Math.PI * 2),
-          };
-        });
-      const flakes = [...scatter(SNOWFLAKES, snowflakes), ...scatter(DOTS, [dot])];
-
-      const resize = () => {
-        canvas.width = canvas.clientWidth;
-        canvas.height = canvas.clientHeight;
-      };
-      addEventListener("resize", resize);
-      resize();
-
-      const draw = (ms) => {
-        const { width, height } = canvas;
-        const seconds = ms / 1000;
-        ctx.resetTransform();
-        ctx.clearRect(0, 0, width, height);
-
-        for (const f of flakes) {
-          const size = f.size * height;
-          const fallen = f.y + seconds * f.speed;
-          const falls = Math.floor(fallen);
-          // Each fall starts somewhere else along the top.
-          const sway = Math.sin(seconds * f.swaySpeed + f.phase) * f.sway * height;
-          const x = ((f.x + falls * 0.618) % 1) * width + sway;
-          const y = (fallen - falls) * (height + size) - size / 2;
-          // Gone before the right edge, so the snow has no visible border.
-          const right = (width - x - size / 2) / (width * FADE);
-          ctx.globalAlpha = f.opacity * Math.max(0, Math.min(1, right));
-          ctx.setTransform(1, 0, 0, 1, x, y);
-          ctx.rotate(f.phase + seconds * f.spin);
-          ctx.drawImage(f.image, -size / 2, -size / 2, size, size);
-        }
-        requestAnimationFrame(draw);
-      };
-      requestAnimationFrame(draw);
-    </script>
+    <script src="widget.js"></script>
   </body>
 </html>

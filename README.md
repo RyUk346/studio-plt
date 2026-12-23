@@ -10,9 +10,10 @@ and staff messages. React + Vite front end, one Express server (`server.js`).
 | `/studio-plt/Login?token=…` | Unlocks a screen (`SCREEN_LOGIN_TOKEN`). Signed-in admins don't need it |
 
 `/healand-clinic/` is a separate widget (1920 × 1080) for another brand:
-Christmas decorations in the top left corner and snow down the left side, on a
-transparent background. It is a static page in the `healand-clinic` folder, open
-to anyone with the link. `npm start` serves it, `npm run dev` doesn't.
+Christmas decorations swinging in the top left corner, with snow down the left
+side that bounces off them or breaks, on a transparent background. It is a static
+page in the `healand-clinic` folder, open to anyone with the link. `npm start`
+serves it, `npm run dev` doesn't.
 
 The live Nginx only forwards `/studio-plt`, so the widget's own link needs this in
 the same `server` block, then `sudo nginx -t && sudo systemctl reload nginx`:
