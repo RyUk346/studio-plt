@@ -16,14 +16,14 @@ export default function ClassCard({ item }) {
   return (
     <div className={`flex text-re h-full  flex-shrink-0 px-2 flex-col justify-center ${cardBg} rounded-lg   py-1 backdrop-blur-md`}>
       <div className="flex items-center justify-between gap-6">
-        <div className="text-lg font-bold text-white max-[1750px]:text-sm">
+        <div className="text-lg font-bold text-white lp:text-sm">
           {formatTime(item.start)}
         </div>
         
       </div>
 
       <div
-        className={` flex gap-1 items-center mt-2 text-lg font-semibold leading-tight max-[1750px]:mt-1 max-[1750px]:text-sm ${statusColor}`}
+        className={` flex gap-1 items-center mt-2 text-lg font-semibold leading-tight lp:mt-1 lp:text-sm ${statusColor}`}
       >
         <div className="">{statusText}</div>
 

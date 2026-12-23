@@ -111,7 +111,7 @@ export default function ReviewsCarousel({
               }}
             />
           ) : (
-            <div className="flex h-5 w-5 items-center justify-center rounded-full bg-white/20 text-[10px] font-bold text-white">
+            <div className="flex h-5 w-5 items-center justify-center rounded-full bg-white/20 text-[0.625rem] font-bold text-white">
               {name.charAt(0)}
             </div>
           )}
@@ -127,14 +127,14 @@ export default function ReviewsCarousel({
             {"★".repeat(review.rating)}
           </span>
           {review.timestamp ? (
-            <span className="text-[11px] leading-none text-white/50">
+            <span className="text-[0.6875rem] leading-none text-white/50">
               {timeAgo(review.timestamp)}
             </span>
           ) : null}
         </div>
 
         {/* 3. Review text */}
-        <p className="mt-1 line-clamp-4 text-sm leading-snug text-white/90 max-[1750px]:text-xs">
+        <p className="mt-1 line-clamp-4 text-sm leading-snug text-white/90 lp:text-xs">
           {"“"}
           {review.text}
           {"”"}
@@ -142,7 +142,7 @@ export default function ReviewsCarousel({
 
         {/* 4. Which class, and who taught it */}
         {context ? (
-          <p className="mt-1.5 truncate text-[11px] leading-none text-white/45">
+          <p className="mt-1.5 truncate text-[0.6875rem] leading-none text-white/45">
             {context}
           </p>
         ) : null}

@@ -52,21 +52,28 @@
 
 [data-font="classic"] {
   font-family: Arial, sans-serif;
+  --number-size: 2.51em;
 }
 [data-font="modern"] {
   font-family: "Montserrat Variable", Arial, sans-serif;
+  --number-size: 2.58em;
   font-weight: 500;
 }
 [data-font="elegant"] {
   font-family: "Playfair Display Variable", Georgia, serif;
+  --number-size: 2.6em;
   font-weight: 500;
 }
 [data-font="handwritten"] {
   font-family: "Dancing Script Variable", cursive;
+  --number-size: 2.36em;
+  --number-up: 0.05em;
   font-weight: 500;
 }
 [data-font="poster"] {
   font-family: "Bebas Neue", Impact, sans-serif;
+  --number-size: 2.45em;
+  --number-up: 0.014em;
   letter-spacing: 0.03em;
 }
 
@@ -109,16 +116,26 @@
   border-color: rgb(0 0 0 / 0.25);
 }
 
+/* The number is as high as the two lines beside it: from the top of the "d" to
+   the bottom of the name. Fonts differ, so each has its own size for that, and
+   some digits go below the line and have to move up. */
 .message-countdown {
   display: flex;
-  align-items: center;
+  align-items: last baseline;
   gap: 0.35em;
+  font-variant-numeric: lining-nums;
 }
 .message-number {
-  font-size: 2.1em;
+  position: relative;
+  bottom: var(--number-up, 0);
+  font-size: var(--number-size);
   font-weight: 700;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
+  line-height: 0.7;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+/* A font leaves room above and below its digits. That isn't part of the size. */
+.message-measure .message-number {
+  overflow: clip;
 }
 .message-unit {
   display: flex;

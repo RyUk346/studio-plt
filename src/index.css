@@ -1,5 +1,26 @@
 @import "tailwindcss";
 
+/* `lp:` is the reception screen's layout, designed at 1720 x 516. Its videos are
+   3440 x 1032, so the page may open at that size too: any screen this wide and
+   flat gets the layout, scaled up below. */
+@custom-variant lp {
+  @media (width < 1750px), (min-aspect-ratio: 3/1) {
+    @slot;
+  }
+}
+
+/* Set while the reception page is open. Its sizes are in rem, so all of it
+   grows with the screen. 1rem is 16px at 1720 px wide. */
+@media (min-aspect-ratio: 3/1) {
+  html.reception {
+    font-size: calc(100vw * 16 / 1720);
+  }
+}
+
+@theme {
+  --blur-md: 0.75rem; /* in px by default, which wouldn't grow */
+}
+
 /* Admin panel colours. The values are in src/admin/admin.css. */
 @theme inline {
   --color-canvas: var(--a-canvas);

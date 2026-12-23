@@ -4,8 +4,8 @@ import MessageView from "../component/MessageView";
 
 // The strip along the bottom of each screen, in px. A QR code makes it taller.
 const STRIPS = {
-  reception: { width: 1419, height: 60, heightWithQr: 120 }, // of 1720 × 516
-  studio: { width: 1886, height: 140, heightWithQr: 251 }, // of 1920 × 1080
+  reception: { width: 1419, height: 80, heightWithQr: 120 }, // of 1720 × 516
+  studio: { width: 1886, height: 167, heightWithQr: 251 }, // of 1920 × 1080
 };
 
 /* The message as one screen draws it, scaled down to fit the page. */

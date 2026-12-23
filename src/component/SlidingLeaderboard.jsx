@@ -178,7 +178,7 @@ for (let i = 0; i < clubMembers.length; i += ITEMS_PER_PAGE) {
         style={{ transform: `translateY(-${safePageIndex * 100}%)` }}
       >
         {pages.map((page, idx) => (
-          <div key={idx} className="h-full space-y-3 max-[1750px]:space-y-1">
+          <div key={idx} className="h-full space-y-3 lp:space-y-1">
             {page.map((item, itemIndex) => {
               const tier = getTier(item.visits, milestones);
               const isActivePage = idx === safePageIndex;
@@ -186,7 +186,7 @@ for (let i = 0; i < clubMembers.length; i += ITEMS_PER_PAGE) {
               return (
                 <div
                   key={item.id}
-                  className={`rounded-2xl flex flex-col justify-center border px-4 py-4 backdrop-blur-md transition-all duration-700 ease-out max-[1750px]:py-2 ${tier.cardBg} ${
+                  className={`rounded-2xl flex flex-col justify-center border px-4 py-4 backdrop-blur-md transition-all duration-700 ease-out lp:py-2 ${tier.cardBg} ${
                     isActivePage && animateCards
                       ? "translate-x-0 opacity-100"
                       : "-translate-x-10 opacity-0"
@@ -200,13 +200,13 @@ for (let i = 0; i < clubMembers.length; i += ITEMS_PER_PAGE) {
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div
-                      className={`text-2xl font-semibold leading-tight max-[1750px]:text-lg max-[1750px]:font-medium ${tier.textColor}`}
+                      className={`text-2xl font-semibold leading-tight lp:text-lg lp:font-medium ${tier.textColor}`}
                     >
                       {formatMemberName(item.name)}
                     </div>
 
                     <div
-                      className={`rounded-full px-3 py-0.5 text-lg max-[1750px]:text-xs ${tier.badgeBg}`}
+                      className={`rounded-full px-3 py-0.5 text-lg lp:text-xs ${tier.badgeBg}`}
                     >
                       {tier.label}
                     </div>

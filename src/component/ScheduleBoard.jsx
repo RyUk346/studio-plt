@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useCallback } from "react";
 import useRoutine from "../hooks/useRoutine";
 import ClassCard from "./ClassCard";
 import SlidingLeaderboard, {
@@ -34,6 +34,13 @@ const REVIEW_TAIL_MS = 2500; // rest on the last review before handing over
 const REVIEWS_HEADING = "Our Growing Community";
 
 export default function ScheduleBoard() {
+  // Lets the page grow with a bigger screen (see index.css).
+  useLayoutEffect(() => {
+    const { classList } = document.documentElement;
+    classList.add("reception");
+    return () => classList.remove("reception");
+  }, []);
+
   const [isOnline, setIsOnline] = useState(
     typeof navigator === "undefined" ? true : navigator.onLine,
   );
@@ -216,22 +223,22 @@ export default function ScheduleBoard() {
   return (
     <div className="h-screen w-screen overflow-hidden p-2 text-white">
       <div className="grid h-full grid-cols-12 gap-2">
-        <div className="col-span-2 flex h-full flex-col overflow-hidden rounded-lg bg-black/30 p-6 backdrop-blur-md max-[1750px]:px-4 py-2">
+        <div className="col-span-2 flex h-full flex-col overflow-hidden rounded-lg bg-black/30 p-6 backdrop-blur-md lp:px-4 py-2">
           {/* Header swaps with the view so the panel always says what it's
               showing. Deliberately NOT animated: an animation here creates a
               new stacking context, which changes how the panel's
               backdrop-blur samples and visibly shifts the leaderboard's
               colours. */}
-          <div className="border-b border-white/50 pb-4 max-[1750px]:pb-2">
+          <div className="border-b border-white/50 pb-4 lp:pb-2">
             {/* One <h2> serves both phases, so the size has to be per-phase —
                 a single class here shrinks the leaderboard heading too.
-                Both keep the board's max-[1750px] scaling: on the in-store
+                Both keep the board's lp: scaling: on the in-store
                 screen that's 2xl for the leaderboard, lg for reviews. */}
             <h2
-              className={`flex items-center gap-2 font-bold tracking-wide max-[1750px]:gap-1.5 ${
+              className={`flex items-center gap-2 font-bold tracking-wide lp:gap-1.5 ${
                 showingReviews
-                  ? "text-2xl max-[1750px]:text-[16px]"
-                  : "text-4xl max-[1750px]:text-2xl"
+                  ? "text-2xl lp:text-[1rem]"
+                  : "text-4xl lp:text-2xl"
               }`}
             >
               {phase === "google" && (
@@ -244,7 +251,7 @@ export default function ScheduleBoard() {
                 box, which left a gap under the review heading. Also covers
                 the leaderboard having no subheading configured. */}
             {!showingReviews && leaderboardSubheading ? (
-              <p className="mt-1 text-lg text-white/60 font-semibold max-[1750px]:text-sm">
+              <p className="mt-1 text-lg text-white/60 font-semibold lp:text-sm">
                 {leaderboardSubheading}
               </p>
             ) : null}
@@ -268,7 +275,7 @@ export default function ScheduleBoard() {
           {showingReviews ? (
             /* Review phases — safe to animate: plain bg-black/25 cards,
                no backdrop-blur to disturb */
-            <div className="mt-6 flex min-h-0 flex-1 flex-col overflow-hidden max-[1750px]:mt-3">
+            <div className="mt-6 flex min-h-0 flex-1 flex-col overflow-hidden lp:mt-3">
               <ReviewsCarousel
                 key={phase}
                 reviews={phase === "google" ? googleReviews : reviews}
@@ -279,7 +286,7 @@ export default function ScheduleBoard() {
             </div>
           ) : (
             /* UI 1 — leaderboard */
-            <div className="mt-6 flex-1 overflow-hidden max-[1750px]:mt-3">
+            <div className="mt-6 flex-1 overflow-hidden lp:mt-3">
               {leaderLoading ? (
                 <div className="text-white/70">Loading leaderboard...</div>
               ) : leaderError ? (
@@ -310,7 +317,7 @@ export default function ScheduleBoard() {
           <PiGlobeXBold className="text-red-500" />
         </div>
         <div className="col-span-10 flex h-full flex-col">
-          <div className="flex h-35 max-[1750px]:h-18 justify-end rounded-lg backdrop-blur-md ">
+          <div className="flex h-35 lp:h-18 justify-end rounded-lg backdrop-blur-md ">
             <div className="flex h-full w-full items-stretch justify-end">
               <div className="flex h-full items-center px-2">
                 {!selectedClass ? (
@@ -332,11 +339,11 @@ export default function ScheduleBoard() {
                 error={weather.error}
               />
 
-              <div className="ml-2 flex h-full min-w-[100px] flex-col items-end justify-center overflow-hidden rounded-lg border border-white/10 bg-black/10 px-6 py-4 text-right max-[1750px]:px-4">
+              <div className="ml-2 flex h-full min-w-25 flex-col items-end justify-center overflow-hidden rounded-lg border border-white/10 bg-black/10 px-6 py-4 text-right lp:px-4">
                 <div className="text-sm font-semibold text-white/60">
                   {currentDate}
                 </div>
-                <div className=" text-3xl font-bold tabular-nums text-white max-[1750px]:text-xl">
+                <div className=" text-3xl font-bold tabular-nums text-white lp:text-xl">
                   {currentTime}
                 </div>
               </div>
@@ -349,7 +356,7 @@ export default function ScheduleBoard() {
           <MessageStrip />
 
           {/* Score Poll widget — fills the same strip as the messages. */}
-          {/* <div className="h-35 max-[1750px]:h-15">
+          {/* <div className="h-35 lp:h-15">
             <ScorePollWidget />
           </div> */}
         </div>

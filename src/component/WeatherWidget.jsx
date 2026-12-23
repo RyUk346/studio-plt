@@ -8,18 +8,18 @@ export default function WeatherWidget({
   error,
 }) {
   return (
-    <div className="flex h-full min-w-[120px] flex-col items-center justify-center rounded-lg border border-white/10 bg-black/10 px-4 py-4 text-center backdrop-blur-md max-[1750px]:min-w-[100px] max-[1750px]:px-3">
+    <div className="flex h-full min-w-30 flex-col items-center justify-center rounded-lg border border-white/10 bg-black/10 px-4 py-4 text-center backdrop-blur-md lp:min-w-25 lp:px-3">
       {loading ? (
         <>
-          <div className="text-2xl max-[1750px]:text-xl">🌡️</div>
-          <div className="mt-1 text-lg font-semibold text-white max-[1750px]:text-sm">
+          <div className="text-2xl lp:text-xl">🌡️</div>
+          <div className="mt-1 text-lg font-semibold text-white lp:text-sm">
             --°
           </div>
           <div className="text-xs text-white/60">Loading</div>
         </>
       ) : error ? (
         <>
-          <div className="text-2xl max-[1750px]:text-xl">⚠️</div>
+          <div className="text-2xl lp:text-xl">⚠️</div>
           <div className="mt-1 text-sm font-medium text-white/80">Weather</div>
           <div className="text-xs text-red-300">Unavailable</div>
         </>
@@ -30,7 +30,7 @@ export default function WeatherWidget({
               <img
                 src={icon}
                 alt={label}
-                className="h-18 w-18 object-contain -mt-3 max-[1750px]:h-16 max-[1750px]:w-16"
+                className="h-18 w-18 object-contain -mt-3 lp:h-16 lp:w-16"
               />
             </div>
 
