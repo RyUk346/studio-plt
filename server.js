@@ -1148,6 +1148,10 @@ app.get("/api/go/:id", (req, res) => {
   return link ? res.redirect(link) : res.status(404).send("This link is no longer available.");
 });
 
+// Another brand's widget: a plain page with its own link, outside URL_PREFIX and
+// without the screen login. Not part of the React app, so it needs no build.
+app.use("/healand-clinic", express.static(path.join(__dirname, "healand-clinic")));
+
 app.use(express.static(path.join(__dirname, "dist")));
 
 app.use((req, res) => {

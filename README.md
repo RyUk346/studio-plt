@@ -9,6 +9,20 @@ and staff messages. React + Vite front end, one Express server (`server.js`).
 | `/studio-plt/Admin` | Overview, messages, leaderboard, classes, team and your account |
 | `/studio-plt/Login?token=…` | Unlocks a screen (`SCREEN_LOGIN_TOKEN`). Signed-in admins don't need it |
 
+`/healand-clinic/` is a separate widget (1920 × 1080) for another brand:
+Christmas decorations in the top left corner and snow down the left side, on a
+transparent background. It is a static page in the `healand-clinic` folder, open
+to anyone with the link. `npm start` serves it, `npm run dev` doesn't.
+
+The live Nginx only forwards `/studio-plt`, so the widget's own link needs this in
+the same `server` block, then `sudo nginx -t && sudo systemctl reload nginx`:
+
+```nginx
+location /healand-clinic {
+    proxy_pass http://127.0.0.1:3000;
+}
+```
+
 Messages, the leaderboard and the class routine are stored in SQLite.
 `GOOGLE_API_KEY` and `BRANCH_SHEET_ID` are only needed for the one-time sheet
 import and can be removed from `.env` afterwards.
